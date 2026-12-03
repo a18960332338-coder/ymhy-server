@@ -259,4 +259,9 @@
 - 仓库1（前端+引擎，ymhy-server）：无改动，跳过（NO_CHANGES，HEAD=8c72672 "backup 2026-11-29"，工作区干净）；仅追加本 memory.md 产生改动，按 backup 命令提交并 push。
 - 仓库2（app.remote.py，ymhy-server-backup）：有改动（memory.md +5，当日条目未提交），本地 commit 59f6693 "backup 2026-12-02"，push 仍被 GitHub Push Protection 拒绝（GH013 rule violations），拦截点仍为历史提交 0779abf：腾讯云 Secret ID（_cos_probe.py:4、_write_env.py:20）、DeepSeek API Key（app.py:160、app.py.bak_cos:160）、VolcEngine Ark API Key（app.py:165、app.py.bak_cos:165）。按约定未绕过，本地保留。
 - 待办（持续，无进展）：清理仓库2历史提交 0779abf 中的硬编码密钥；本地已累计 43 个未推送提交（HEAD=59f6693，ahead 43），远端仍停留在 3705136。
+
+## 2026-12-04 03:00
+- 仓库1（前端+引擎，ymhy-server）：无改动，跳过（NO_CHANGES，HEAD=3b59cdc "backup 2026-12-02"，工作区干净）；仅追加本 memory.md 产生改动，按 backup 命令提交并 push。
+- 仓库2（app.remote.py，ymhy-server-backup）：有改动（memory.md +5），本地 commit 0c99e8f "backup 2026-12-04"，push 仍被 GitHub Push Protection 拒绝（GH013 rule violations），拦截点仍为历史提交 0779abf：腾讯云 Secret ID（_cos_probe.py:4、_write_env.py:20）、DeepSeek API Key（app.py:160、app.py.bak_cos:160）、VolcEngine Ark API Key（app.py:165、app.py.bak_cos:165）。按约定未绕过，本地保留。
+- 待办（持续，无进展）：清理仓库2历史提交 0779abf 中的硬编码密钥；本地已累计 45 个未推送提交（HEAD=53b8169，ahead 45），远端仍停留在 3705136。
 - 结果：仓库1 仅 memory 追加类改动（已提交并推送）；仓库2 有本地提交但推送失败（同一密钥拦截）。
