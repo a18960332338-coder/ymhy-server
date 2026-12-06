@@ -270,3 +270,8 @@
 - 仓库1（前端+引擎，ymhy-server）：无改动（HEAD=15829f6 "backup 2026-12-04"，工作区干净），跳过。
 - 仓库2（app.remote.py，ymhy-server-backup）：无改动（HEAD=53b8169 "backup 2026-12-04"，ahead 45），跳过，未做 push 尝试。
 - 待办（持续，无进展）：清理仓库2历史提交 0779abf 中的硬编码密钥（腾讯云 Secret ID / DeepSeek API Key / VolcEngine Ark API Key）；本地 ahead 45，远端仍停留在 3705136。
+
+## 2026-12-06 03:35
+- 仓库1（ymhy-server）：无改动（HEAD `ac43d4d backup 2026-12-05`，工作区干净），NO_CHANGES，无 commit、无 push。
+- 仓库2（ymhy-server-backup）：有改动（memory.md 1 文件 +6），本地 commit `51dedea backup 2026-12-06`；push 仍被 GitHub Push Protection 拒绝（GH013 rule violations），拦截点仍为历史提交 `0779abf`（app.py:160 / app.py.bak_cos:160 的 DeepSeek API Key，app.py:165 / app.py.bak_cos:165 的 VolcEngine Ark API Key）。按约定未绕过，本地保留。
+- 阻塞未变：仓库2 origin/main 仍停在 `3705136`，本地 ahead 46；需人工清理历史提交 `0779abf` 中的硬编码密钥。
