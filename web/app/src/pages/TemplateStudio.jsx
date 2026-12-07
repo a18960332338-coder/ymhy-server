@@ -132,11 +132,27 @@ function renderComposite(canvas, mainImg, tplImg, opts = {}) {
   }
 }
 
-// 输出画布尺寸：跟随主图原始宽高比（长边 = long），避免 3:4 主图被裁成 1:1 后再拉伸变形
-function pickOutSize(mainImg, long = 1000) {
-  const iw = mainImg?.naturalWidth || mainImg?.width
-  const ih = mainImg?.naturalHeight || mainImg?.height
-  if (!iw || !ih) return { w: long, h: long }
+// 输出画布尺寸：**以模版为基准**（长边 = long）。
+//
+// ★ 这条规则是用户 2026-12-08 明确要求的 ★
+//   原话：「尺寸应该是跟着模版走的，不是跟着图片大小走的；应该是模版尺寸然后裁切」
+// 为什么原来的做法是错的（旧代码 `pickOutSize(mainImg)`）：
+//   模版是**最终交付的设计稿**（1:1 / 3:4 是平台规范），主图只是塞进去的素材。
+//   若输出比例跟主图走，同一套模版做出来的图，比例会随素材变化 → 模版等于形同虚设，
+//   电商主图规格也会乱（有的 1:1、有的 3:4、有的竖长）。
+// 主图不会变形：renderComposite 里用 `Math.max(W/iw, H/ih)`（cover）铺满画布，
+//   比例不符时**只裁掉溢出的边**，不拉伸。
+//
+// 模版拿不到时（未选模版 / 加载失败）回退到主图比例 —— 保证这种情况下行为与改造前一致。
+function pickOutSize(tplImg, fallbackImg, long = 1000) {
+  const dims = (img) => {
+    const w = img?.naturalWidth || img?.width || 0
+    const h = img?.naturalHeight || img?.height || 0
+    return w && h ? { w, h } : null
+  }
+  const src = dims(tplImg) || dims(fallbackImg)
+  if (!src) return { w: long, h: long }
+  const { w: iw, h: ih } = src
   if (iw >= ih) return { w: long, h: Math.max(1, Math.round(long * ih / iw)) }
   return { w: Math.max(1, Math.round(long * iw / ih)), h: long }
 }
@@ -340,7 +356,7 @@ function Modal({ title, visible, onClose, children, width = 560, footer }) {
 // ============================================================================
 function DomesticTpl({ brand }) {
   const canvasRef = useRef(null)
-  const [pvSize, setPvSize] = useState({ w: 1000, h: 1000 })   // 预览/输出画布尺寸：跟随主图宽高比
+  const [pvSize, setPvSize] = useState({ w: 1000, h: 1000 })   // 预览/输出画布尺寸：跟随模版宽高比（未选模版时回退主图）
   const [templates] = useState([])                       // 内置模版已移除，留空
   const [customTpls, setCustomTpls] = useState([])      // 从 bucket 加载的自定义模版
   const [mainImages, setMainImages] = useState(() => domesticDraft[brand]?.mainImages || [])      // 上传的主图（data URL）
@@ -430,7 +446,10 @@ function DomesticTpl({ brand }) {
       const mainImg = currentMain ? await loadImage(currentMain).catch(() => null) : null
       const tplImg = selTplObj ? await loadImage(selTplObj.src).catch(() => null) : null
       if (!alive) return
-      if (mainImg) setPvSize({ w: mainImg.naturalWidth || 1000, h: mainImg.naturalHeight || 1000 })
+      // 预览画布比例必须与最终成品一致 → **以模版为准**（模版未选/加载失败才回退主图）。
+      // 旧代码只看主图，导致「预览是 3:4、下载出来是 1:1」这类不一致。
+      const sizeSrc = tplImg || mainImg
+      if (sizeSrc) setPvSize({ w: sizeSrc.naturalWidth || 1000, h: sizeSrc.naturalHeight || 1000 })
       renderComposite(canvas, mainImg, tplImg, { opacity, position, mainScale, mainX, mainY, mainMirror })
     })()
     return () => { alive = false }
@@ -566,10 +585,11 @@ function DomesticTpl({ brand }) {
     if (!canvas) return
     const c = document.createElement('canvas')
     const mainImg0 = currentMain ? await loadImage(currentMain).catch(() => null) : null
-    const sz = pickOutSize(mainImg0)
+    // 模版先加载：输出尺寸以模版为准（见 pickOutSize 注释）
+    const tplImg = selTplObj ? await loadImage(selTplObj.src).catch(() => null) : null
+    const sz = pickOutSize(tplImg, mainImg0)
     c.width = sz.w; c.height = sz.h
     const mainImg = mainImg0
-    const tplImg = selTplObj ? await loadImage(selTplObj.src).catch(() => null) : null
     renderComposite(c, mainImg, tplImg, { opacity, position, mainScale, mainX, mainY, mainMirror })
     downloadDataUrl(c.toDataURL('image/png'), `云眠花园_合成_${selTplObj?.title || '模版'}.png`)
     Toast.success('已下载合成图')
@@ -585,7 +605,8 @@ function DomesticTpl({ brand }) {
         const mainImg = await loadImage(src).catch(() => null)
         if (!mainImg) continue
         const c = document.createElement('canvas')
-        const sz = pickOutSize(mainImg)
+        // 输出尺寸以模版为准，主图 cover 裁切填满（见 pickOutSize 注释）
+        const sz = pickOutSize(tplImg, mainImg)
         c.width = sz.w; c.height = sz.h
         renderComposite(c, mainImg, tplImg, { opacity, position, mainScale, mainX, mainY, mainMirror })
         out.push({ id: genId('r'), dataUrl: c.toDataURL('image/png') })
@@ -1388,7 +1409,7 @@ function CrossTemplateLibrary({ brand }) {
 
   // 合成预览相关状态（与国内模版生成保持一致）
   const canvasRef = useRef(null)
-  const [pvSize, setPvSize] = useState({ w: 750, h: 1000 })    // 预览/输出画布尺寸：跟随主图宽高比（默认 3:4）
+  const [pvSize, setPvSize] = useState({ w: 750, h: 1000 })    // 预览/输出画布尺寸：跟随模版宽高比（默认 3:4，未选模版时回退主图）
   const [mainImages, setMainImages] = useState(() => crossDraft[brand]?.mainImages || [])
   const [mainIdx, setMainIdx] = useState(() => crossDraft[brand]?.mainIdx || 0)
   const [opacity, setOpacity] = useState(100)
@@ -1462,7 +1483,9 @@ function CrossTemplateLibrary({ brand }) {
       const mainImg = currentMain ? await loadImage(currentMain).catch(() => null) : null
       const tplImg = selTplObj ? await loadImage(selTplObj.src).catch(() => null) : null
       if (!alive) return
-      if (mainImg) setPvSize({ w: mainImg.naturalWidth || 750, h: mainImg.naturalHeight || 1000 })
+      // 预览画布比例必须与最终成品一致 → **以模版为准**（模版未选/加载失败才回退主图）
+      const sizeSrc = tplImg || mainImg
+      if (sizeSrc) setPvSize({ w: sizeSrc.naturalWidth || 750, h: sizeSrc.naturalHeight || 1000 })
       renderComposite(canvas, mainImg, tplImg, { opacity, position, mainScale, mainX, mainY, mainMirror })
     })()
     return () => { alive = false }
@@ -1605,10 +1628,11 @@ function CrossTemplateLibrary({ brand }) {
     if (!canvas) return
     const c = document.createElement('canvas')
     const mainImg0 = currentMain ? await loadImage(currentMain).catch(() => null) : null
-    const sz = pickOutSize(mainImg0)
+    // 模版先加载：输出尺寸以模版为准（见 pickOutSize 注释）
+    const tplImg = selTplObj ? await loadImage(selTplObj.src).catch(() => null) : null
+    const sz = pickOutSize(tplImg, mainImg0)
     c.width = sz.w; c.height = sz.h
     const mainImg = mainImg0
-    const tplImg = selTplObj ? await loadImage(selTplObj.src).catch(() => null) : null
     renderComposite(c, mainImg, tplImg, { opacity, position, mainScale, mainX, mainY, mainMirror })
     downloadDataUrl(c.toDataURL('image/png'), `云眠花园_Ozon合成_${selTplObj?.title || '模版'}.png`)
     Toast.success('已下载合成图')
@@ -1625,7 +1649,8 @@ function CrossTemplateLibrary({ brand }) {
         const mainImg = await loadImage(src).catch(() => null)
         if (!mainImg) continue
         const c = document.createElement('canvas')
-        const sz = pickOutSize(mainImg)
+        // 输出尺寸以模版为准，主图 cover 裁切填满（见 pickOutSize 注释）
+        const sz = pickOutSize(tplImg, mainImg)
         c.width = sz.w; c.height = sz.h
         renderComposite(c, mainImg, tplImg, { opacity, position, mainScale, mainX, mainY, mainMirror })
         out.push({ id: genId('r'), dataUrl: c.toDataURL('image/png') })

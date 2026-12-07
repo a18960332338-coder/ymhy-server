@@ -275,3 +275,9 @@
 - 仓库1（ymhy-server）：无改动（HEAD `ac43d4d backup 2026-12-05`，工作区干净），NO_CHANGES，无 commit、无 push。
 - 仓库2（ymhy-server-backup）：有改动（memory.md 1 文件 +6），本地 commit `51dedea backup 2026-12-06`；push 仍被 GitHub Push Protection 拒绝（GH013 rule violations），拦截点仍为历史提交 `0779abf`（app.py:160 / app.py.bak_cos:160 的 DeepSeek API Key，app.py:165 / app.py.bak_cos:165 的 VolcEngine Ark API Key）。按约定未绕过，本地保留。
 - 阻塞未变：仓库2 origin/main 仍停在 `3705136`，本地 ahead 46；需人工清理历史提交 `0779abf` 中的硬编码密钥。
+
+## 2026-12-07 04:30
+- 仓库1（ymhy-server）：有改动（memory.md 1 文件 +5），commit `70992fa backup 2026-12-07`；push 首次经 22 端口挂起 2 小时（SSH 传输停摆，非密钥问题），kill 后重试仍 `Connection to 20.205.243.166 port 22 timed out`，改用 GitHub 官方 SSH over 443（`ssh://git@ssh.github.com:443/a18960332338-coder/ymhy-server.git`）推送成功 `ac43d4d..70992fa`，fetch 核验 ahead 0、工作区干净。
+- 仓库2（ymhy-server-backup）：有改动（memory.md 1 文件 +5），本地 commit `6223a82 backup 2026-12-07`；push 仍被 GitHub Push Protection 拒绝（GH013 rule violations），拦截点仍为历史提交 `0779abf`：Tencent Cloud Secret ID（_cos_probe.py:4、_write_env.py:20）、DeepSeek API Key（app.py:160、app.py.bak_cos:160）、VolcEngine Ark API Key（app.py:165、app.py.bak_cos:165）。按约定未绕过，本地保留。
+- 运维经验：GitHub 22 端口在本机网络下会偶发建连后停摆，`ConnectTimeout` 无效；此时改用 `-p 443` + `ssh.github.com` 可恢复，且不影响仓库 remote 配置。
+- 阻塞未变：仓库2 origin/main 仍停在 `3705136`，本地 ahead 47；需人工清理历史提交 `0779abf` 中的硬编码密钥。
