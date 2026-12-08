@@ -281,3 +281,9 @@
 - 仓库2（ymhy-server-backup）：有改动（memory.md 1 文件 +5），本地 commit `6223a82 backup 2026-12-07`；push 仍被 GitHub Push Protection 拒绝（GH013 rule violations），拦截点仍为历史提交 `0779abf`：Tencent Cloud Secret ID（_cos_probe.py:4、_write_env.py:20）、DeepSeek API Key（app.py:160、app.py.bak_cos:160）、VolcEngine Ark API Key（app.py:165、app.py.bak_cos:165）。按约定未绕过，本地保留。
 - 运维经验：GitHub 22 端口在本机网络下会偶发建连后停摆，`ConnectTimeout` 无效；此时改用 `-p 443` + `ssh.github.com` 可恢复，且不影响仓库 remote 配置。
 - 阻塞未变：仓库2 origin/main 仍停在 `3705136`，本地 ahead 47；需人工清理历史提交 `0779abf` 中的硬编码密钥。
+
+## 2026-12-08 03:00
+- 仓库1（ymhy-server）：有改动（2 文件 +46/-15，TemplateStudio.jsx 修改 + memory.md 追加），commit `452b3e0 backup 2026-12-08`，push 成功（`70992fa..452b3e0`）。
+- 仓库2（ymhy-server-backup）：工作区干净，无改动，跳过（HEAD=`6223a82 backup 2026-12-07`，ahead 47），未做 push 尝试。
+- 阻塞未变：仓库2 origin/main 仍停在 `3705136`，本地 ahead 47；需人工清理历史提交 `0779abf` 中的硬编码密钥（腾讯云 Secret ID / DeepSeek API Key / VolcEngine Ark API Key）。
+- 备注：本次 push 经 22 端口正常完成（未触发上次的传输停摆），仍加了 ConnectTimeout/ServerAlive 保护。
