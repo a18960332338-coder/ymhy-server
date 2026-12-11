@@ -1,0 +1,6 @@
+# 每日 git 自动备份 — 执行记录
+
+## 2026-12-11 03:00
+- 仓库1（ymhy-server）：无改动，未 commit / 未 push。
+- 仓库2（ymhy-server-backup）：无改动，未 commit / 未 push。
+- 无错误；SSH 密钥与推送流程未实际触发（无提交可推）。
